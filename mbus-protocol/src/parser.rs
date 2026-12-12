@@ -62,7 +62,8 @@ fn length_value(i: &[u8]) -> IResult<&[u8], usize, FrameParseError> {
         } else {
             Ok(i[0] as usize)
         }
-    })).parse(i)
+    }))
+    .parse(i)
 }
 
 fn single(i: &[u8]) -> IResult<&[u8], Frame, FrameParseError> {
