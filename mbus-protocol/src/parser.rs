@@ -4,7 +4,6 @@ use nom::{
     branch::alt,
     bytes::streaming::{tag, take},
     combinator::{cut, map_res},
-    sequence::{tuple, Tuple},
     Err, IResult, Parser,
 };
 
@@ -32,20 +31,20 @@ impl<'a> nom::error::FromExternalError<&'a [u8], FrameParseError> for FrameParse
 }
 
 fn tag_short_start(i: &[u8]) -> IResult<&[u8], &[u8], FrameParseError> {
-    tag(&[SHORT_START])(i)
+    tag(&[SHORT_START][..]).parse(i)
 }
 
 fn tag_long_start(i: &[u8]) -> IResult<&[u8], &[u8], FrameParseError> {
-    tag(&[LONG_START])(i)
+    tag(&[LONG_START][..]).parse(i)
 }
 
 fn tag_frame_end(i: &[u8]) -> IResult<&[u8], &[u8], FrameParseError> {
-    tag(&[FRAME_END])(i)
+    tag(&[FRAME_END][..]).parse(i)
 }
 
 fn checksummed_buf<'a>(
     n: usize,
-) -> impl FnMut(&'a [u8]) -> IResult<&'a [u8], &'a [u8], FrameParseError> {
+) -> impl Parser<&'a [u8], Output = &'a [u8], Error = FrameParseError> {
     cut(map_res(take(n), |i: &[u8]| {
         let l = i.len();
         if calculate_checksum(&i[0..l - 1]) != i[l - 1] {
@@ -63,15 +62,16 @@ fn length_value(i: &[u8]) -> IResult<&[u8], usize, FrameParseError> {
         } else {
             Ok(i[0] as usize)
         }
-    }))(i)
+    }))
+    .parse(i)
 }
 
 fn single(i: &[u8]) -> IResult<&[u8], Frame, FrameParseError> {
-    tag(&[SINGLE_CHAR]).map(|_| Frame::Single).parse(i)
+    tag(&[SINGLE_CHAR][..]).map(|_| Frame::Single).parse(i)
 }
 
 fn short_frame(i: &[u8]) -> IResult<&[u8], Frame, FrameParseError> {
-    tuple((tag_short_start, checksummed_buf(3), tag_frame_end))
+    (tag_short_start, checksummed_buf(3), tag_frame_end)
         .map(|(_, i, _)| Frame::Short {
             control: i[0],
             address: i[1],
@@ -108,7 +108,7 @@ fn long_frame(i: &[u8]) -> IResult<&[u8], Frame, FrameParseError> {
 pub type ParseError = Err<FrameParseError>;
 pub type ParseSizeNeeded = nom::Needed;
 pub fn parse_frame(i: &[u8]) -> IResult<&[u8], Frame, FrameParseError> {
-    alt((single, short_frame, long_frame))(i)
+    alt((single, short_frame, long_frame)).parse(i)
 }
 
 #[cfg(test)]
