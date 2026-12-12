@@ -7,3 +7,16 @@ members = [
     "mbus-protocol",
     "mbus-proxy",
 ]
+
+[workspace.dependencies]
+clap = { version = "4.5.31", features = ["derive"] }
+color-eyre = "0.6.3"
+futures-util = "0.3"
+mbus-codec = { path = "mbus-codec" }
+mbus-protocol = { path = "mbus-protocol" }
+tokio = "1.54.2"
+tokio-serial = "5.4.5"
+tokio-util = { version = "0.7.13", features = ["codec"] }
+tracing = "0.1.41"
+tracing-subscriber = "0.3.20"
+
